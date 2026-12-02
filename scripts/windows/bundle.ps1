@@ -139,11 +139,21 @@ function Test-Build([string]$Part) {
     return $true
 }
 
-# Renames a finished part from the staging folder into the output folder.
+# Renames a finished part from the staging folder into the output folder. A virus scanner can
+# hold a binary that was just run (for its version) for a moment, so the move is retried.
 function Install-Part([string]$Part) {
     $target = Join-Path $Output $Part
     if (Test-Path -LiteralPath $target) { Remove-Item -LiteralPath $target -Recurse -Force }
-    Move-Item -LiteralPath (Join-Path $stage $Part) -Destination $target
+    for ($attempt = 1; ; $attempt++) {
+        try {
+            Move-Item -LiteralPath (Join-Path $stage $Part) -Destination $target -ErrorAction Stop
+            return
+        }
+        catch {
+            if ($attempt -ge 10) { throw }
+            Start-Sleep -Seconds 2
+        }
+    }
 }
 
 # Reads "key=value" (optionally quoted) from a text file; "unknown" when it is not there.
