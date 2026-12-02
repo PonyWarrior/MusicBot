@@ -17,6 +17,8 @@ package com.jagrosh.jmusicbot.listener.interaction;
 
 import com.jagrosh.jmusicbot.audio.AudioHandler;
 import com.jagrosh.jmusicbot.service.MusicService;
+import net.dv8tion.jda.api.exceptions.ErrorHandler;
+import net.dv8tion.jda.api.requests.ErrorResponse;
 import net.dv8tion.jda.api.utils.messages.MessageCreateData;
 import net.dv8tion.jda.api.utils.messages.MessageEditBuilder;
 import net.dv8tion.jda.api.utils.messages.MessageEditData;
@@ -160,7 +162,8 @@ public final class OutputAdapters {
     static void editCard(net.dv8tion.jda.api.events.interaction.component.ButtonInteractionEvent event,
                          MessageEditData data) {
         if (event.isAcknowledged()) {
-            event.getMessage().editMessage(data).queue();
+            // A slow action (a download) can finish after the card was replaced or deleted.
+            event.getMessage().editMessage(data).queue(null, new ErrorHandler().ignore(ErrorResponse.UNKNOWN_MESSAGE));
         } else {
             event.editMessage(data).queue();
         }

@@ -13,7 +13,9 @@ import net.dv8tion.jda.api.entities.emoji.Emoji;
 import net.dv8tion.jda.api.events.message.GenericMessageEvent;
 import net.dv8tion.jda.api.events.message.MessageReceivedEvent;
 import net.dv8tion.jda.api.events.message.react.MessageReactionAddEvent;
+import net.dv8tion.jda.api.exceptions.ErrorHandler;
 import net.dv8tion.jda.api.exceptions.PermissionException;
+import net.dv8tion.jda.api.requests.ErrorResponse;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -98,17 +100,19 @@ public final class SearchMenu
 
         channel.sendMessage(ComponentsV2.createCards(null, embeds, java.util.List.of())).queue(message ->
         {
+            // The menu may be deleted (a pick or a cancel) before every reaction lands.
+            ErrorHandler ignoreDeleted = new ErrorHandler().ignore(ErrorResponse.UNKNOWN_MESSAGE);
             // The reactions are a convenience; a missing permission must not break the menu,
             // because the number can also be typed.
             try
             {
                 for (int i = 0; i < count; i++)
                 {
-                    message.addReaction(Emoji.fromFormatted(OrderedMenu.NUMBERS[i])).queue();
+                    message.addReaction(Emoji.fromFormatted(OrderedMenu.NUMBERS[i])).queue(null, ignoreDeleted);
                 }
                 if (onCancel != null)
                 {
-                    message.addReaction(Emoji.fromFormatted(OrderedMenu.CANCEL)).queue();
+                    message.addReaction(Emoji.fromFormatted(OrderedMenu.CANCEL)).queue(null, ignoreDeleted);
                 }
             }
             catch (PermissionException e)
